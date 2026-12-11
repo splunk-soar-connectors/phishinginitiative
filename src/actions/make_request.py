@@ -19,7 +19,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import MakeRequestParams, Param
 
 from ..asset import Asset
-from ..helpers import failed_result, get_tls_verification
+from ..helpers import get_tls_verification
 from ..phishinginitiative_consts import PHISINIT_DEFAULT_REQUEST_TIMEOUT
 
 HTTP_METHOD_VALUE_LIST = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"]
@@ -41,15 +41,6 @@ def http_action(
     params: PhishingInitiativeMakeRequestParams, asset: Asset
 ) -> MakeRequestOutput:
     """Make an authenticated request to the Phishing Initiative API."""
-    try:
-        return _send_request(params, asset)
-    except ActionFailure as error:
-        return failed_result(error, "make request", params)  # type: ignore[return-value]
-
-
-def _send_request(
-    params: PhishingInitiativeMakeRequestParams, asset: Asset
-) -> MakeRequestOutput:
     if params.http_method not in HTTP_METHOD_VALUE_LIST:
         raise ActionFailure(
             f"Please provide valid input from {HTTP_METHOD_VALUE_LIST} "
@@ -105,7 +96,7 @@ def _send_request(
         request_url = httpx2.URL(url)
         if query_params:
             request_url = request_url.copy_merge_params(query_params)
-        # Redirects are not followed so the caller sees the raw API response, unlike url reputation
+        # Redirects are not followed so the caller sees the raw API response
         with httpx2.Client(verify=get_tls_verification(params.verify_ssl)) as client:
             response = client.request(
                 params.http_method,

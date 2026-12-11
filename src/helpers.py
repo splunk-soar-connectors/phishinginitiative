@@ -18,10 +18,8 @@ from pathlib import Path
 from typing import Any
 
 import httpx2
-from soar_sdk.action_results import ActionResult
 from soar_sdk.exceptions import ActionFailure
 from soar_sdk.logging import getLogger
-from soar_sdk.params import Params
 
 from .asset import Asset
 from .phishinginitiative_consts import (
@@ -52,7 +50,6 @@ def make_rest_call(asset: Asset, url: str) -> Any:
     try:
         with httpx2.Client(
             verify=get_tls_verification(),
-            follow_redirects=True,
             timeout=PHISINIT_DEFAULT_REQUEST_TIMEOUT,
         ) as client:
             response = client.get(lookup_url, params={"url": url}, headers=headers)
@@ -77,11 +74,3 @@ def make_rest_call(asset: Asset, url: str) -> Any:
     raise ActionFailure(
         PHISINIT_ERROR_FROM_SERVER.format(status=response.status_code, detail=details)
     )
-
-
-def failed_result(
-    error: ActionFailure, action_name: str, params: Params
-) -> ActionResult:
-    # Returned instead of raised: the SDK drops the parameters of a raised ActionFailure, and legacy kept them in failed results
-    error.set_action_name(action_name)
-    return ActionResult(False, str(error), param=params.model_dump())

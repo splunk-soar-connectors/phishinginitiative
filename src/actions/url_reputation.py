@@ -21,7 +21,7 @@ from soar_sdk.logging import getLogger
 from soar_sdk.params import Param, Params
 
 from ..asset import Asset
-from ..helpers import failed_result, make_rest_call
+from ..helpers import make_rest_call
 from ..phishinginitiative_consts import PHISINIT_LOOKUP_URL, PHISINIT_USING_BASE_URL
 
 logger = getLogger()
@@ -52,17 +52,6 @@ class UrlReputationSummary(ActionOutput):
 
 
 def url_reputation(
-    params: UrlReputationParams,
-    soar: SOARClient[UrlReputationSummary],
-    asset: Asset,
-) -> UrlReputationOutput:
-    try:
-        return _lookup_reputation(params, soar, asset)
-    except ActionFailure as error:
-        return failed_result(error, "url reputation", params)  # type: ignore[return-value]
-
-
-def _lookup_reputation(
     params: UrlReputationParams,
     soar: SOARClient[UrlReputationSummary],
     asset: Asset,

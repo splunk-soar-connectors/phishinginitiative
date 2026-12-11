@@ -15,7 +15,7 @@ PHISINIT_ERROR_CONNECTIVITY_TEST = "Test connectivity failed"
 PHISINIT_SUCCESS_CONNECTIVITY_TEST = "Test connectivity passed"
 PHISINIT_ERROR_FROM_SERVER = "API failed, Status code: {status}, Detail: {detail}"
 
-PHISINIT_LOOKUP_URL = "/api/v1/urls/lookup"
+PHISINIT_LOOKUP_URL = "/api/v1/urls/lookup/"
 
 PHISINIT_ERROR_SERVER_CONNECTIVITY = "Error connecting to server. Error: {}"
 PHISINIT_USING_BASE_URL = "Using Base URL: {0}"

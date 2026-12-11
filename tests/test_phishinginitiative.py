@@ -67,12 +67,11 @@ def test_lookup_request_shape(monkeypatch, asset):
     result = helpers.make_rest_call(asset, "https://example.com")
 
     assert result == LOOKUP_OK
-    assert seen["url"].path == "/api/v1/urls/lookup"
+    assert seen["url"].path == "/api/v1/urls/lookup/"
     assert seen["url"].params["url"] == "https://example.com"
     assert seen["auth"] == f"Token {API_KEY}"
     assert captured["verify"] is True
     assert captured["timeout"] == 30
-    assert captured["follow_redirects"] is True
 
 
 def test_base_url_trailing_slash_is_ignored(monkeypatch, asset):
@@ -86,7 +85,7 @@ def test_base_url_trailing_slash_is_ignored(monkeypatch, asset):
     _install_transport(monkeypatch, handler)
     helpers.make_rest_call(asset, "https://example.com")
 
-    assert seen["url"].startswith(f"{BASE_URL}/api/v1/urls/lookup?")
+    assert seen["url"].startswith(f"{BASE_URL}/api/v1/urls/lookup/?")
 
 
 def test_api_error_message(monkeypatch, asset):
@@ -173,13 +172,10 @@ def test_url_reputation_rejects_invalid_url(monkeypatch, asset, given):
     _install_transport(
         monkeypatch, lambda request: httpx2.Response(200, json=LOOKUP_OK)
     )
-    result = url_reputation(UrlReputationParams(url=given), MagicMock(), asset)
+    with pytest.raises(ActionFailure) as exc:
+        url_reputation(UrlReputationParams(url=given), MagicMock(), asset)
 
-    assert result.get_status() is False
-    assert result.get_message() == (
-        "Action failure in url reputation: Parameter 'url' must be a valid HTTP(S) URL"
-    )
-    assert result.get_param()["url"] == given
+    assert exc.value.message == "Parameter 'url' must be a valid HTTP(S) URL"
 
 
 @pytest.mark.parametrize("payload", [[], {}, ["text"], None])
@@ -188,32 +184,27 @@ def test_url_reputation_unexpected_response(monkeypatch, asset, payload):
         monkeypatch,
         lambda request: httpx2.Response(200, content=json.dumps(payload)),
     )
-    result = url_reputation(
-        UrlReputationParams(url="https://example.com"), MagicMock(), asset
-    )
+    with pytest.raises(ActionFailure) as exc:
+        url_reputation(
+            UrlReputationParams(url="https://example.com"), MagicMock(), asset
+        )
 
-    assert result.get_status() is False
-    assert result.get_message() == (
-        "Action failure in url reputation: Response not in the expected format"
-    )
+    assert exc.value.message == "Response not in the expected format"
 
 
-def test_url_reputation_api_failure_keeps_param(monkeypatch, asset):
+def test_url_reputation_api_failure(monkeypatch, asset):
     _install_transport(
         monkeypatch,
         lambda request: httpx2.Response(
             401, json={"status": 401, "message": "Unauthorized"}
         ),
     )
-    result = url_reputation(
-        UrlReputationParams(url="https://example.com"), MagicMock(), asset
-    )
+    with pytest.raises(ActionFailure) as exc:
+        url_reputation(
+            UrlReputationParams(url="https://example.com"), MagicMock(), asset
+        )
 
-    assert result.get_status() is False
-    assert result.get_message().startswith(
-        "Action failure in url reputation: API failed"
-    )
-    assert result.get_param()["url"] == "https://example.com"
+    assert exc.value.message.startswith("API failed")
 
 
 def test_make_request_returns_status_and_body(monkeypatch, asset):
@@ -332,16 +323,13 @@ def test_make_request_verify_ssl_flag(monkeypatch, asset):
         ({"body": "not-json"}, "The 'body' parameter must be valid JSON"),
     ],
 )
-def test_make_request_validation_failures_keep_param(
-    monkeypatch, asset, overrides, message
-):
+def test_make_request_validation_failures(monkeypatch, asset, overrides, message):
     _install_transport(monkeypatch, lambda request: httpx2.Response(200, text="ok"))
     params = _make_request_params(**overrides)
-    result = http_action(params, asset)
+    with pytest.raises(ActionFailure) as exc:
+        http_action(params, asset)
 
-    assert result.get_status() is False
-    assert result.get_message() == f"Action failure in make request: {message}"
-    assert result.get_param()["endpoint"] == params.endpoint
+    assert exc.value.message == message
 
 
 def test_make_request_connection_error(monkeypatch, asset):
@@ -349,13 +337,11 @@ def test_make_request_connection_error(monkeypatch, asset):
         raise httpx2.ConnectError("boom", request=request)
 
     _install_transport(monkeypatch, handler)
-    result = http_action(_make_request_params(), asset)
+    with pytest.raises(ActionFailure) as exc:
+        http_action(_make_request_params(), asset)
 
-    assert result.get_status() is False
-    assert (
-        result.get_message() == "Action failure in make request: Request failed: boom"
-    )
-    assert API_KEY not in result.get_message()
+    assert exc.value.message == "Request failed: boom"
+    assert API_KEY not in exc.value.message
 
 
 def _connectivity_handler(asset):
