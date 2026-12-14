@@ -1,6 +1,6 @@
 [project]
 name = "phishinginitiative"
-version = "2.1.5"
+version = "3.0.0"
 description = "Implements reputational capabilities for URL by querying the Phishing Initiative web API"
 license = "Copyright (c) 2017-2026 Splunk Inc."
 requires-python = ">=3.13, <3.16, !=3.14.*"
